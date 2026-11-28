@@ -427,11 +427,11 @@ class OListProcessor(BlockProcessor):
             item.insert(0, p)
         # if the last item has a tail, then the tail needs to be put in a `p`
         # likely only when a header is not followed by a blank line
-        lch = self.lastChild(item)
-        if lch is not None and lch.tail:
+        last_child = self.lastChild(item)
+        if last_child is not None and last_child.tail:
             p = etree.SubElement(item, 'p')
-            p.text = lch.tail.lstrip()
-            lch.tail = ''
+            p.text = last_child.tail.lstrip()
+            last_child.tail = ''
 
     def get_items(self, block: str) -> list[str]:
         """ Break a block into list items. """
