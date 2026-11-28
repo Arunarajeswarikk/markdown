@@ -258,12 +258,20 @@ class CodeBlockProcessor(BlockProcessor):
     def test(self, parent: etree.Element, block: str) -> bool:
         return block.startswith(' '*self.tab_length)
 
+    def is_code_block(self, element: etree.Element | None) -> bool:
+        """ Return `True` if `element` is a `pre` element which wraps a `code` element. """
+        return (
+            element is not None and
+            element.tag == 'pre' and
+            len(element) > 0 and
+            element[0].tag == 'code'
+        )
+
     def run(self, parent: etree.Element, blocks: list[str]) -> None:
         sibling = self.lastChild(parent)
         block = blocks.pop(0)
         theRest = ''
-        if (sibling is not None and sibling.tag == "pre" and
-           len(sibling) and sibling[0].tag == "code"):
+        if self.is_code_block(sibling):
             # The previous block was a code block. As blank lines do not start
             # new code blocks, append this block to the previous, adding back
             # line breaks removed from the split into a list.
