@@ -258,6 +258,28 @@ def nest_toc_tokens(toc_list):
     return ordered_list
 
 
+class TocDepth:
+    """ The range of header levels which are included in the TOC. """
+
+    def __init__(self, top: int, bottom: int):
+        self.top = top
+        self.bottom = bottom
+
+    @classmethod
+    def from_config(cls, toc_depth: str | int) -> TocDepth:
+        """
+        Build a range from the `toc_depth` setting: either a bottom level (`3`)
+        or a `top-bottom` range of levels (`"2-5"`).
+        """
+        if isinstance(toc_depth, str) and '-' in toc_depth:
+            top, bottom = [int(x) for x in toc_depth.split('-')]
+            return cls(top, bottom)
+        return cls(1, int(toc_depth))
+
+    def __contains__(self, level: int) -> bool:
+        return self.top <= level <= self.bottom
+
+
 class TocTreeprocessor(Treeprocessor):
     """ Step through document and build TOC. """
 
@@ -280,11 +302,17 @@ class TocTreeprocessor(Treeprocessor):
         self.permalink_title: str = config["permalink_title"]
         self.permalink_leading: bool | None = parseBoolValue(config["permalink_leading"], False)
         self.header_rgx = re.compile("[Hh][123456]")
-        if isinstance(config["toc_depth"], str) and '-' in config["toc_depth"]:
-            self.toc_top, self.toc_bottom = [int(x) for x in config["toc_depth"].split('-')]
-        else:
-            self.toc_top = 1
-            self.toc_bottom = int(config["toc_depth"])
+        self.toc_depth = TocDepth.from_config(config["toc_depth"])
+
+    @property
+    def toc_top(self) -> int:
+        """ The highest header level included in the TOC. """
+        return self.toc_depth.top
+
+    @property
+    def toc_bottom(self) -> int:
+        """ The lowest header level included in the TOC. """
+        return self.toc_depth.bottom
 
     def iterparent(self, node: etree.Element) -> Iterator[tuple[etree.Element, etree.Element]]:
         """ Iterator wrapper to get allowed parent and child all at once. """
@@ -417,7 +445,7 @@ class TocTreeprocessor(Treeprocessor):
                         # Overwrite name with sanitized value of `data-toc-label`.
                         name = escape_cdata(strip_tags(data_toc_label))
 
-                if int(el.tag[-1]) >= self.toc_top and int(el.tag[-1]) <= self.toc_bottom:
+                if int(el.tag[-1]) in self.toc_depth:
                     toc_tokens.append({
                         'level': int(el.tag[-1]),
                         'id': unescape(el.attrib["id"]),

@@ -21,7 +21,7 @@ License: BSD (see LICENSE.md for details).
 
 from markdown.test_tools import TestCase
 from markdown import Markdown
-from markdown.extensions.toc import TocExtension, strip_tags, unique
+from markdown.extensions.toc import TocDepth, TocExtension, strip_tags, unique
 from markdown.extensions.attr_list import AttrListExtension
 from markdown.extensions.nl2br import Nl2BrExtension
 
@@ -1494,6 +1494,28 @@ class TestTOC(TestCase):
             },
             extensions=[TocExtension(), 'footnotes']
         )
+
+
+class TestTocDepth(TestCase):
+
+    def test_bottom_level(self):
+        depth = TocDepth.from_config(3)
+        self.assertEqual((depth.top, depth.bottom), (1, 3))
+
+    def test_bottom_level_string(self):
+        depth = TocDepth.from_config('4')
+        self.assertEqual((depth.top, depth.bottom), (1, 4))
+
+    def test_range(self):
+        depth = TocDepth.from_config('2-5')
+        self.assertEqual((depth.top, depth.bottom), (2, 5))
+
+    def test_contains(self):
+        depth = TocDepth(2, 4)
+        self.assertNotIn(1, depth)
+        self.assertIn(2, depth)
+        self.assertIn(4, depth)
+        self.assertNotIn(5, depth)
 
 
 class testStripTags(TestCase):
