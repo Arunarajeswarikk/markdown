@@ -82,6 +82,15 @@ class BlockProcessor:
         else:
             return None
 
+    def is_code_block(self, element: etree.Element | None) -> bool:
+        """ Return `True` if `element` is a `pre` element which wraps a `code` element. """
+        return (
+            element is not None and
+            element.tag == 'pre' and
+            len(element) > 0 and
+            element[0].tag == 'code'
+        )
+
     def detab(self, text: str, length: int | None = None) -> tuple[str, str]:
         """ Remove a tab from the front of each line of the given text. """
         if length is None:
@@ -257,15 +266,6 @@ class CodeBlockProcessor(BlockProcessor):
 
     def test(self, parent: etree.Element, block: str) -> bool:
         return block.startswith(' '*self.tab_length)
-
-    def is_code_block(self, element: etree.Element | None) -> bool:
-        """ Return `True` if `element` is a `pre` element which wraps a `code` element. """
-        return (
-            element is not None and
-            element.tag == 'pre' and
-            len(element) > 0 and
-            element[0].tag == 'code'
-        )
 
     def run(self, parent: etree.Element, blocks: list[str]) -> None:
         sibling = self.lastChild(parent)
@@ -585,8 +585,7 @@ class EmptyBlockProcessor(BlockProcessor):
                 # Add remaining lines to master blocks for later.
                 blocks.insert(0, theRest)
         sibling = self.lastChild(parent)
-        if (sibling is not None and sibling.tag == 'pre' and
-           len(sibling) and sibling[0].tag == 'code'):
+        if self.is_code_block(sibling):
             # Last block is a code block. Append to preserve whitespace.
             sibling[0].text = util.AtomicString(
                 '{}{}'.format(sibling[0].text, filler)
