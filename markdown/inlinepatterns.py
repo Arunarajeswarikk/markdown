@@ -148,8 +148,9 @@ LINE_BREAK_RE = r'  \n'
 
 def dequote(string: str) -> str:
     """Remove quotes from around a string."""
-    if ((string.startswith('"') and string.endswith('"')) or
-       (string.startswith("'") and string.endswith("'"))):
+    is_double_quoted = string.startswith('"') and string.endswith('"')
+    is_single_quoted = string.startswith("'") and string.endswith("'")
+    if is_double_quoted or is_single_quoted:
         return string[1:-1]
     else:
         return string
