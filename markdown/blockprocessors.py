@@ -378,23 +378,7 @@ class OListProcessor(BlockProcessor):
         if sibling is not None and sibling.tag in self.SIBLING_TAGS:
             # Previous block was a list item, so set that as parent
             lst = sibling
-            # make sure previous item is in a `p` - if the item has text,
-            # then it isn't in a `p`
-            if lst[-1].text:
-                # since it's possible there are other children for this
-                # sibling, we can't just `SubElement` the `p`, we need to
-                # insert it as the first item.
-                p = etree.Element('p')
-                p.text = lst[-1].text
-                lst[-1].text = ''
-                lst[-1].insert(0, p)
-            # if the last item has a tail, then the tail needs to be put in a `p`
-            # likely only when a header is not followed by a blank line
-            lch = self.lastChild(lst[-1])
-            if lch is not None and lch.tail:
-                p = etree.SubElement(lst[-1], 'p')
-                p.text = lch.tail.lstrip()
-                lch.tail = ''
+            self.wrap_item_text_in_paragraphs(lst[-1])
 
             # parse first block differently as it gets wrapped in a `p`.
             li = etree.SubElement(lst, 'li')
@@ -428,6 +412,26 @@ class OListProcessor(BlockProcessor):
                 li = etree.SubElement(lst, 'li')
                 self.parser.parseBlocks(li, [item])
         self.parser.state.reset()
+
+    def wrap_item_text_in_paragraphs(self, item: etree.Element) -> None:
+        """ Wrap the bare text of a list item and the tail of its last child in `p` elements. """
+        # make sure previous item is in a `p` - if the item has text,
+        # then it isn't in a `p`
+        if item.text:
+            # since it's possible there are other children for this
+            # sibling, we can't just `SubElement` the `p`, we need to
+            # insert it as the first item.
+            p = etree.Element('p')
+            p.text = item.text
+            item.text = ''
+            item.insert(0, p)
+        # if the last item has a tail, then the tail needs to be put in a `p`
+        # likely only when a header is not followed by a blank line
+        lch = self.lastChild(item)
+        if lch is not None and lch.tail:
+            p = etree.SubElement(item, 'p')
+            p.text = lch.tail.lstrip()
+            lch.tail = ''
 
     def get_items(self, block: str) -> list[str]:
         """ Break a block into list items. """
