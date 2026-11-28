@@ -146,16 +146,6 @@ LINE_BREAK_RE = r'  \n'
 """ Match two spaces at end of line. """
 
 
-def dequote(string: str) -> str:
-    """Remove quotes from around a string."""
-    is_double_quoted = string.startswith('"') and string.endswith('"')
-    is_single_quoted = string.startswith("'") and string.endswith("'")
-    if is_double_quoted or is_single_quoted:
-        return string[1:-1]
-    else:
-        return string
-
-
 class EmStrongItem(NamedTuple):
     """Emphasis/strong pattern item."""
     pattern: re.Pattern[str]
@@ -1131,6 +1121,16 @@ class LinkInlineProcessor(InlineProcessor):
     RE_LINK = re.compile(r'''\(\s*(?:(<[^<>]*>)\s*(?:('[^']*'|"[^"]*")\s*)?\))?''', re.DOTALL | re.UNICODE)
     RE_TITLE_CLEAN = re.compile(r'\s')
 
+    @staticmethod
+    def dequote(string: str) -> str:
+        """Remove quotes from around a string."""
+        is_double_quoted = string.startswith('"') and string.endswith('"')
+        is_single_quoted = string.startswith("'") and string.endswith("'")
+        if is_double_quoted or is_single_quoted:
+            return string[1:-1]
+        else:
+            return string
+
     def __init__(self, pattern: str, md: Markdown | None = None):
         super().__init__(pattern, md)
         # The text `getText` last saw and the closing bracket for each index of it.
@@ -1268,7 +1268,7 @@ class LinkInlineProcessor(InlineProcessor):
             handled = bracket_count == 0
 
         if title is not None:
-            title = self.RE_TITLE_CLEAN.sub(' ', dequote(self.unescape(title.strip())))
+            title = self.RE_TITLE_CLEAN.sub(' ', self.dequote(self.unescape(title.strip())))
 
         href = self.unescape(href).strip()
 
@@ -1311,6 +1311,10 @@ class LinkInlineProcessor(InlineProcessor):
                 elif data[pos] == ']':
                     depth -= 1
         return ends
+
+
+dequote = LinkInlineProcessor.dequote
+""" Module level alias of [`LinkInlineProcessor.dequote`][markdown.inlinepatterns.LinkInlineProcessor.dequote]. """
 
 
 class ImageInlineProcessor(LinkInlineProcessor):
